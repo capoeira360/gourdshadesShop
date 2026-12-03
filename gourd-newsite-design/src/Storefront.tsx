@@ -1531,31 +1531,34 @@ function About() {
   )
 }
 
-const outreachImages = [
-  '/images/20241018_094717-reach-1-.jpg',
-  '/images/20240913_145501-reach-2-.jpg',
-  '/images/20240906_130827-reach-3-.jpg',
-  '/images/20240828_101915-reach-4.jpg',
-  '/images/20240913_142936-reach-5-.jpg',
-]
-
-const exhibitionImages = [
-  '/images/IMG-20250601-WA0002-exhibition-1.jpg',
-  '/images/20240525_105359-exhibition-2-.jpg',
-  '/images/20240525_105410-exhibition-3-.jpg',
-  '/images/IMG-20250601-WA0008-exhibition-4.jpg',
-  '/images/IMG-20250601-WA0006-exhibition-5.jpg',
-]
-
 function Community() {
+  const { communityOutreachImages, communityExhibitionImages } = useProductStore()
+  const outreachImages = communityOutreachImages
+  const exhibitionImages = communityExhibitionImages
+
   const [outreachIndex, setOutreachIndex] = useState(0)
   const [exhibitionIndex, setExhibitionIndex] = useState(0)
 
-  const nextOutreach = () => setOutreachIndex(prev => (prev + 1) % outreachImages.length)
-  const prevOutreach = () => setOutreachIndex(prev => (prev - 1 + outreachImages.length) % outreachImages.length)
+  const safeOutreachIndex = outreachImages.length > 0 ? Math.min(outreachIndex, outreachImages.length - 1) : 0
+  const safeExhibitionIndex = exhibitionImages.length > 0 ? Math.min(exhibitionIndex, exhibitionImages.length - 1) : 0
 
-  const nextExhibition = () => setExhibitionIndex(prev => (prev + 1) % exhibitionImages.length)
-  const prevExhibition = () => setExhibitionIndex(prev => (prev - 1 + exhibitionImages.length) % exhibitionImages.length)
+  const nextOutreach = () => {
+    if (outreachImages.length === 0) return
+    setOutreachIndex(prev => (prev + 1) % outreachImages.length)
+  }
+  const prevOutreach = () => {
+    if (outreachImages.length === 0) return
+    setOutreachIndex(prev => (prev - 1 + outreachImages.length) % outreachImages.length)
+  }
+
+  const nextExhibition = () => {
+    if (exhibitionImages.length === 0) return
+    setExhibitionIndex(prev => (prev + 1) % exhibitionImages.length)
+  }
+  const prevExhibition = () => {
+    if (exhibitionImages.length === 0) return
+    setExhibitionIndex(prev => (prev - 1 + exhibitionImages.length) % exhibitionImages.length)
+  }
 
   return (
     <main className="community-page">
@@ -1585,11 +1588,17 @@ function Community() {
         <div className="community-grid">
           <SlideMaskCard direction="left" delay={0.15} className="community-slide-card">
             <div className="community-visual">
-              <img
-                key={outreachImages[outreachIndex]}
-                src={outreachImages[outreachIndex]}
-                alt={`Gourd Shades community outreach workshop image ${outreachIndex + 1}`}
-              />
+              {outreachImages.length > 0 ? (
+                <img
+                  key={outreachImages[safeOutreachIndex]}
+                  src={outreachImages[safeOutreachIndex]}
+                  alt={`Gourd Shades community outreach workshop image ${safeOutreachIndex + 1}`}
+                />
+              ) : (
+                <div style={{ padding: '48px 24px', textAlign: 'center', color: '#77766f' }}>
+                  No outreach photos added yet.
+                </div>
+              )}
               <div className="community-gallery-nav">
                 <div className="community-nav-btns">
                   <button
@@ -1610,7 +1619,7 @@ function Community() {
                   </button>
                 </div>
                 <span className="community-gallery-counter">
-                  WORKSHOP {outreachIndex + 1} / {outreachImages.length}
+                  WORKSHOP {outreachImages.length > 0 ? safeOutreachIndex + 1 : 0} / {outreachImages.length}
                 </span>
               </div>
 
@@ -1618,7 +1627,7 @@ function Community() {
                 {outreachImages.map((src, i) => (
                   <button
                     key={i}
-                    className={`community-thumb ${outreachIndex === i ? 'thumb-active' : ''}`}
+                    className={`community-thumb ${safeOutreachIndex === i ? 'thumb-active' : ''}`}
                     onClick={() => setOutreachIndex(i)}
                     aria-label={`View outreach photo ${i + 1}`}
                   >
@@ -1683,11 +1692,17 @@ function Community() {
         <div className="community-grid reversed">
           <SlideMaskCard direction="right" delay={0.15} className="community-slide-card">
             <div className="community-visual">
-              <img
-                key={exhibitionImages[exhibitionIndex]}
-                src={exhibitionImages[exhibitionIndex]}
-                alt={`Gourd Shades exhibition showcase image ${exhibitionIndex + 1}`}
-              />
+              {exhibitionImages.length > 0 ? (
+                <img
+                  key={exhibitionImages[safeExhibitionIndex]}
+                  src={exhibitionImages[safeExhibitionIndex]}
+                  alt={`Gourd Shades exhibition showcase image ${safeExhibitionIndex + 1}`}
+                />
+              ) : (
+                <div style={{ padding: '48px 24px', textAlign: 'center', color: '#77766f' }}>
+                  No exhibition photos added yet.
+                </div>
+              )}
               <div className="community-gallery-nav">
                 <div className="community-nav-btns">
                   <button
@@ -1708,7 +1723,7 @@ function Community() {
                   </button>
                 </div>
                 <span className="community-gallery-counter">
-                  EXHIBITION {exhibitionIndex + 1} / {exhibitionImages.length}
+                  EXHIBITION {exhibitionImages.length > 0 ? safeExhibitionIndex + 1 : 0} / {exhibitionImages.length}
                 </span>
               </div>
 
@@ -1716,7 +1731,7 @@ function Community() {
                 {exhibitionImages.map((src, i) => (
                   <button
                     key={i}
-                    className={`community-thumb ${exhibitionIndex === i ? 'thumb-active' : ''}`}
+                    className={`community-thumb ${safeExhibitionIndex === i ? 'thumb-active' : ''}`}
                     onClick={() => setExhibitionIndex(i)}
                     aria-label={`View exhibition photo ${i + 1}`}
                   >

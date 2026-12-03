@@ -36,6 +36,24 @@ export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
 
 const STORAGE_KEY_GALLERY = 'gourd_shades_gallery_v1'
 
+export const DEFAULT_COMMUNITY_OUTREACH_IMAGES: string[] = [
+  '/images/20241018_094717-reach-1-.jpg',
+  '/images/20240913_145501-reach-2-.jpg',
+  '/images/20240906_130827-reach-3-.jpg',
+  '/images/20240828_101915-reach-4.jpg',
+  '/images/20240913_142936-reach-5-.jpg',
+]
+
+export const DEFAULT_COMMUNITY_EXHIBITION_IMAGES: string[] = [
+  '/images/IMG-20250601-WA0002-exhibition-1.jpg',
+  '/images/20240525_105359-exhibition-2-.jpg',
+  '/images/20240525_105410-exhibition-3-.jpg',
+  '/images/IMG-20250601-WA0008-exhibition-4.jpg',
+  '/images/IMG-20250601-WA0006-exhibition-5.jpg',
+]
+
+const STORAGE_KEY_COMMUNITY = 'gourd_shades_community_v1'
+
 export interface Product extends BaseProduct {
   availabilityStatus?: 'available' | 'sold' | 'rare';
   availabilityNote?: string;
@@ -158,6 +176,12 @@ interface ProductContextType {
   deleteGalleryItem: (id: string) => void;
   reorderGalleryItems: (items: GalleryItem[]) => void;
   resetGalleryToDefaults: () => void;
+  // Community & Outreach images management
+  communityOutreachImages: string[];
+  communityExhibitionImages: string[];
+  addCommunityImage: (section: 'outreach' | 'exhibition', src: string) => void;
+  removeCommunityImage: (section: 'outreach' | 'exhibition', index: number) => void;
+  resetCommunityImages: () => void;
 }
 
 const STORAGE_KEY_PRODUCTS = 'gourd_shades_products_v1'
@@ -259,6 +283,35 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return DEFAULT_GALLERY_ITEMS
   })
 
+  // Community & Outreach images state (persists to localStorage)
+  const [communityImages, setCommunityImages] = useState<{
+    outreach: string[];
+    exhibition: string[];
+  }>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_COMMUNITY)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (
+          parsed &&
+          Array.isArray(parsed.outreach) &&
+          Array.isArray(parsed.exhibition)
+        ) {
+          return {
+            outreach: parsed.outreach,
+            exhibition: parsed.exhibition,
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load community images from localStorage:', e)
+    }
+    return {
+      outreach: DEFAULT_COMMUNITY_OUTREACH_IMAGES,
+      exhibition: DEFAULT_COMMUNITY_EXHIBITION_IMAGES,
+    }
+  })
+
   // Save wishlist on change
   useEffect(() => {
     try {
@@ -320,6 +373,44 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const resetGalleryToDefaults = () => {
     setGalleryItems(DEFAULT_GALLERY_ITEMS)
     localStorage.removeItem(STORAGE_KEY_GALLERY)
+    setCommunityImages({
+      outreach: DEFAULT_COMMUNITY_OUTREACH_IMAGES,
+      exhibition: DEFAULT_COMMUNITY_EXHIBITION_IMAGES,
+    })
+    localStorage.removeItem(STORAGE_KEY_COMMUNITY)
+  }
+
+  // Save community images on change
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_COMMUNITY, JSON.stringify(communityImages))
+    } catch (e) {
+      console.warn('Failed to save community images to localStorage:', e)
+    }
+  }, [communityImages])
+
+  const addCommunityImage = (section: 'outreach' | 'exhibition', src: string) => {
+    const trimmed = src.trim()
+    if (!trimmed) return
+    setCommunityImages(prev => ({
+      ...prev,
+      [section]: [...prev[section], trimmed],
+    }))
+  }
+
+  const removeCommunityImage = (section: 'outreach' | 'exhibition', index: number) => {
+    setCommunityImages(prev => ({
+      ...prev,
+      [section]: prev[section].filter((_, i) => i !== index),
+    }))
+  }
+
+  const resetCommunityImages = () => {
+    setCommunityImages({
+      outreach: DEFAULT_COMMUNITY_OUTREACH_IMAGES,
+      exhibition: DEFAULT_COMMUNITY_EXHIBITION_IMAGES,
+    })
+    localStorage.removeItem(STORAGE_KEY_COMMUNITY)
   }
 
   // Save products on change
@@ -372,6 +463,11 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     localStorage.removeItem(STORAGE_KEY_ANNOUNCEMENTS)
     setGalleryItems(DEFAULT_GALLERY_ITEMS)
     localStorage.removeItem(STORAGE_KEY_GALLERY)
+    setCommunityImages({
+      outreach: DEFAULT_COMMUNITY_OUTREACH_IMAGES,
+      exhibition: DEFAULT_COMMUNITY_EXHIBITION_IMAGES,
+    })
+    localStorage.removeItem(STORAGE_KEY_COMMUNITY)
   }
 
   const updateStudioSettings = (updates: Partial<StudioSettings>) => {
@@ -506,6 +602,12 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
         deleteGalleryItem,
         reorderGalleryItems,
         resetGalleryToDefaults,
+        // Community & Outreach images
+        communityOutreachImages: communityImages.outreach,
+        communityExhibitionImages: communityImages.exhibition,
+        addCommunityImage,
+        removeCommunityImage,
+        resetCommunityImages,
       }}
     >
       {children}

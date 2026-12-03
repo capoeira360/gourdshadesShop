@@ -31,6 +31,7 @@ import {
   GalleryHorizontal,
   Move,
   Link2,
+  Users,
 } from 'lucide-react'
 import { useProductStore, type Product, type GalleryItem, DEFAULT_DELIVERY_GUARANTEE } from '../context/ProductContext'
 import GourdLogo from './GourdLogo'
@@ -63,6 +64,12 @@ export const AdminPortal: React.FC = () => {
     updateGalleryItem,
     deleteGalleryItem,
     resetGalleryToDefaults,
+    // Community & Outreach images
+    communityOutreachImages,
+    communityExhibitionImages,
+    addCommunityImage,
+    removeCommunityImage,
+    resetCommunityImages,
   } = useProductStore()
 
   // Login form state
@@ -71,7 +78,9 @@ export const AdminPortal: React.FC = () => {
   const [loginError, setLoginError] = useState('')
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState<'products' | 'gallery' | 'announcements' | 'settings' | 'backup' | 'security'>('products')
+  const [activeTab, setActiveTab] = useState<'products' | 'gallery' | 'community' | 'announcements' | 'settings' | 'backup' | 'security'>('products')
+  const [outreachUrlInput, setOutreachUrlInput] = useState('')
+  const [exhibitionUrlInput, setExhibitionUrlInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
@@ -388,6 +397,18 @@ export const AdminPortal: React.FC = () => {
               <Film size={16} />
               <span>Gallery &amp; Videos</span>
               <span className="admin-count-tag">{galleryItems.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`admin-nav-item ${activeTab === 'community' ? 'active' : ''}`}
+              onClick={() => setActiveTab('community')}
+            >
+              <Users size={16} />
+              <span>Community &amp; Outreach</span>
+              <span className="admin-count-tag">
+                {communityOutreachImages.length + communityExhibitionImages.length}
+              </span>
             </button>
 
             <button
@@ -804,6 +825,220 @@ export const AdminPortal: React.FC = () => {
                   ))
                 )}
               </div>
+            </div>
+          )}
+
+          {/* TAB: COMMUNITY & OUTREACH PHOTOS */}
+          {activeTab === 'community' && (
+            <div className="admin-tab-content">
+              <div className="admin-section-header">
+                <div>
+                  <h1 className="admin-title">Community &amp; Outreach Photos</h1>
+                  <p className="admin-subtitle">
+                    Add or remove photographs displayed in the Workshop Outreach and Exhibition Showcase galleries on your Community &amp; Outreach page.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="admin-btn outline"
+                  style={{ color: '#777' }}
+                  onClick={() => {
+                    if (confirm('Reset Community & Outreach photos to default studio images?')) {
+                      resetCommunityImages()
+                      showToast('Community & Outreach photos reset to defaults.')
+                    }
+                  }}
+                >
+                  <RefreshCw size={14} /> Reset Defaults
+                </button>
+              </div>
+
+              {([
+                {
+                  key: 'outreach' as const,
+                  title: 'Chapter 01 — Community Outreach Workshops',
+                  description: 'Photos shown in the Hidden Hope Foundation & workshop carousel.',
+                  images: communityOutreachImages,
+                  urlValue: outreachUrlInput,
+                  setUrlValue: setOutreachUrlInput,
+                },
+                {
+                  key: 'exhibition' as const,
+                  title: 'Chapter 02 — Exhibitions & Showcases',
+                  description: 'Photos shown in the national & studio exhibition carousel.',
+                  images: communityExhibitionImages,
+                  urlValue: exhibitionUrlInput,
+                  setUrlValue: setExhibitionUrlInput,
+                },
+              ]).map(section => (
+                <div
+                  key={section.key}
+                  className="admin-settings-card"
+                  style={{ marginBottom: '24px' }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: '16px',
+                      flexWrap: 'wrap',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div>
+                      <h2 style={{ margin: '0 0 4px', fontSize: '18px' }}>
+                        {section.title} ({section.images.length})
+                      </h2>
+                      <p style={{ margin: 0, fontSize: '13px', color: '#6b6a64' }}>
+                        {section.description}
+                      </p>
+                    </div>
+
+                    <label className="admin-btn primary" style={{ cursor: 'pointer' }}>
+                      <Upload size={15} /> Upload Photo(s)
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        style={{ display: 'none' }}
+                        onChange={e => {
+                          const files = Array.from(e.target.files || [])
+                          if (files.length === 0) return
+                          files.forEach(file => {
+                            const reader = new FileReader()
+                            reader.onload = ev => {
+                              const dataUrl = ev.target?.result as string
+                              if (dataUrl) {
+                                addCommunityImage(section.key, dataUrl)
+                              }
+                            }
+                            reader.readAsDataURL(file)
+                          })
+                          showToast(`Added ${files.length} photo${files.length > 1 ? 's' : ''} to ${section.key === 'outreach' ? 'Outreach' : 'Exhibitions'}.`)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Add by URL */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: '10px',
+                      marginBottom: '18px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={section.urlValue}
+                      onChange={e => section.setUrlValue(e.target.value)}
+                      placeholder="Paste image URL or path (e.g. /images/photo.jpg or https://...)"
+                      className="admin-input"
+                      style={{ flex: '1 1 260px' }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' && section.urlValue.trim()) {
+                          e.preventDefault()
+                          addCommunityImage(section.key, section.urlValue)
+                          section.setUrlValue('')
+                          showToast('Photo added.')
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn outline"
+                      onClick={() => {
+                        if (!section.urlValue.trim()) return
+                        addCommunityImage(section.key, section.urlValue)
+                        section.setUrlValue('')
+                        showToast('Photo added.')
+                      }}
+                    >
+                      <Plus size={15} /> Add URL
+                    </button>
+                  </div>
+
+                  {/* Photos Grid */}
+                  {section.images.length === 0 ? (
+                    <div
+                      style={{
+                        padding: '32px',
+                        textAlign: 'center',
+                        border: '1px dashed #d5d0c5',
+                        borderRadius: '8px',
+                        color: '#77766f',
+                      }}
+                    >
+                      No photos in this section yet. Upload a photo or paste an image URL above.
+                    </div>
+                  ) : (
+                    <div className="admin-gallery-grid">
+                      {section.images.map((src, idx) => (
+                        <div key={`${section.key}-${idx}`} className="admin-gallery-card">
+                          <div
+                            className="admin-gallery-card-media"
+                            style={{
+                              position: 'relative',
+                              aspectRatio: '4 / 3',
+                              overflow: 'hidden',
+                              background: '#f5f2eb',
+                            }}
+                          >
+                            <img
+                              src={src}
+                              alt={`${section.key} photo ${idx + 1}`}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                display: 'block',
+                              }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                top: '8px',
+                                left: '8px',
+                                background: 'rgba(37, 38, 34, 0.82)',
+                                color: '#fff',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                padding: '3px 8px',
+                                borderRadius: '999px',
+                              }}
+                            >
+                              #{idx + 1}
+                            </span>
+                          </div>
+                          <div className="admin-gallery-card-body">
+                            <div className="admin-gallery-card-info">
+                              <span className="gallery-card-src" style={{ wordBreak: 'break-all' }}>
+                                {src.startsWith('data:') ? 'Uploaded image' : src}
+                              </span>
+                            </div>
+                            <div className="admin-gallery-card-actions">
+                              <button
+                                type="button"
+                                className="admin-icon-btn danger"
+                                title="Remove photo"
+                                onClick={() => {
+                                  removeCommunityImage(section.key, idx)
+                                  showToast('Photo removed.')
+                                }}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
