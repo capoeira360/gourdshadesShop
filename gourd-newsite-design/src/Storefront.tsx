@@ -73,9 +73,11 @@ function ScrollToTop() {
 function ProductCard({
   product,
   index = 0,
+  variant = 'default',
 }: {
   product: Product
   index?: number
+  variant?: 'default' | 'gallery'
 }) {
   const cardRef = useRef<HTMLElement>(null)
   const [scrollState, setScrollState] = useState<'in-view' | 'below' | 'above'>('below')
@@ -124,7 +126,11 @@ function ProductCard({
   const isSold = product.availabilityStatus === 'sold'
 
   return (
-    <article ref={cardRef} className="product-card" data-scroll-state={scrollState}>
+    <article
+      ref={cardRef}
+      className={`product-card${variant === 'gallery' ? ' product-card--gallery' : ''}`}
+      data-scroll-state={scrollState}
+    >
       <div className="product-card-inner">
         <div className="product-card-image-wrap">
           <Link
@@ -152,22 +158,31 @@ function ProductCard({
             </span>
           </Link>
         </div>
-        <div className="product-card-info">
-          <div>
-            <span className="eyebrow muted">
-              {product.subCategory || formatCategory(product.category)}
-            </span>
-            <h3>
+        {variant === 'gallery' ? (
+          <div className="product-card-gallery-caption">
+            <span className="product-card-gallery-num">{index + 1}</span>
+            <h3 className="product-card-gallery-name">
               <Link to={`/products/${product.id}`}>{product.name}</Link>
             </h3>
-            <p>{product.description}</p>
           </div>
-          {isSold ? (
-            <span className="price price-sold">Sold • Inquire Shape</span>
-          ) : (
-            <span className="price">{product.price}</span>
-          )}
-        </div>
+        ) : (
+          <div className="product-card-info">
+            <div>
+              <span className="eyebrow muted">
+                {product.subCategory || formatCategory(product.category)}
+              </span>
+              <h3>
+                <Link to={`/products/${product.id}`}>{product.name}</Link>
+              </h3>
+              <p>{product.description}</p>
+            </div>
+            {isSold ? (
+              <span className="price price-sold">Sold • Inquire Shape</span>
+            ) : (
+              <span className="price">{product.price}</span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   )
@@ -277,10 +292,19 @@ function Home() {
   }, [])
 
   const popularLamps = useMemo(() => {
-    const wildlife = products.find(p => p.id === 'african-wild-life-lamps')
-    const woman = products.find(p => p.id === 'african-woman-crystal-prismatic-lamp')
-    const familyTree = products.find(p => p.id === 'family-tree-stand-lamp')
-    return [wildlife, woman, familyTree].filter(Boolean) as Product[]
+    const popularIds = [
+      'african-wild-life-lamps',
+      'african-woman-crystal-prismatic-lamp',
+      'family-tree-stand-lamp',
+      'lion-king-majestic-artisanal-lamp',
+      'baobab-tree-of-life-earth-design',
+      'sophisticated-abstract-crystal-lighting',
+      'posing-zebra-gourd-lamp',
+      'cheetah-speed-modern-artistry-lamp',
+    ]
+    return popularIds
+      .map(id => products.find(p => p.id === id))
+      .filter(Boolean) as Product[]
   }, [products])
 
   const newEntryLamps = useMemo(() => {
@@ -301,14 +325,18 @@ function Home() {
       .filter(Boolean) as Product[]
   }, [products])
 
+  const popularScrollRef = useRef<HTMLDivElement>(null)
   const newEntriesScrollRef = useRef<HTMLDivElement>(null)
 
-  const scrollNewEntries = (direction: 'left' | 'right') => {
-    const el = newEntriesScrollRef.current
+  const scrollCarousel = (
+    ref: React.RefObject<HTMLDivElement | null>,
+    direction: 'left' | 'right'
+  ) => {
+    const el = ref.current
     if (!el) return
     const card = el.querySelector<HTMLElement>('.product-card')
     const cardWidth = card ? card.offsetWidth : 300
-    const scrollAmount = (cardWidth + 24) * 1.5
+    const scrollAmount = (cardWidth + 12) * 1.5
     el.scrollBy({
       left: direction === 'left' ? -scrollAmount : scrollAmount,
       behavior: 'smooth',
@@ -391,20 +419,53 @@ function Home() {
       {/* Editorial Lookbook Category Strip (Interactive Hover Expansion) */}
       <CategoryShowcase />
 
-      {/* Most Popular Designs */}
+      {/* Most Popular Designs Horizontal Scroll Track */}
       <section id="featured" className="section featured-section popular-section" data-logo-theme="white">
         <div className="collection-header-row">
           <h2 className="collection-header-title">
             Most Popular <em>Designs.</em>
           </h2>
-          <Link to="/products" className="collection-header-link">
-            Shop all lamps <ArrowUpRight size={15} />
-          </Link>
+          <div className="collection-header-right">
+            <Link to="/products" className="collection-header-link">
+              Shop all lamps <ArrowUpRight size={15} />
+            </Link>
+            <div className="carousel-nav-arrows" aria-label="Scroll most popular designs">
+              <button
+                type="button"
+                className="carousel-arrow-btn"
+                onClick={() => scrollCarousel(popularScrollRef, 'left')}
+                aria-label="Previous popular designs"
+              >
+                <ArrowLeft size={16} strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                className="carousel-arrow-btn"
+                onClick={() => scrollCarousel(popularScrollRef, 'right')}
+                aria-label="Next popular designs"
+              >
+                <ArrowRight size={16} strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="product-grid">
-          {popularLamps.map((product, index) => (
-            <ProductCard key={product.id} product={product} index={index} />
-          ))}
+        <div
+          ref={popularScrollRef}
+          className="new-entries-scroll-wrapper"
+          tabIndex={0}
+          role="region"
+          aria-label="Horizontal scrollable most popular designs"
+        >
+          <div className="new-entries-track">
+            {popularLamps.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                index={index}
+                variant="gallery"
+              />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -418,7 +479,7 @@ function Home() {
             <button
               type="button"
               className="carousel-arrow-btn"
-              onClick={() => scrollNewEntries('left')}
+              onClick={() => scrollCarousel(newEntriesScrollRef, 'left')}
               aria-label="Previous entries"
             >
               <ArrowLeft size={16} strokeWidth={1.8} />
@@ -426,7 +487,7 @@ function Home() {
             <button
               type="button"
               className="carousel-arrow-btn"
-              onClick={() => scrollNewEntries('right')}
+              onClick={() => scrollCarousel(newEntriesScrollRef, 'right')}
               aria-label="Next entries"
             >
               <ArrowRight size={16} strokeWidth={1.8} />
@@ -446,6 +507,7 @@ function Home() {
                 key={product.id}
                 product={product}
                 index={index}
+                variant="gallery"
               />
             ))}
           </div>
@@ -724,6 +786,25 @@ function ProductsPage() {
     })
   }, [filter, searchQuery, products])
 
+  const isRecentWork = (p: Product) =>
+    Boolean(p.isNewEntry) ||
+    p.category === 'new design' ||
+    [
+      'ndovu-calabash-lamp',
+      'butterfly-dreams-lamp',
+      'coral-calabash-lamp',
+      'hanging-draw-lamp',
+      'sculptured-tri-lamp',
+      '3-way-hanging-family-lamp',
+      'aura-new-design-lamp',
+      'comfort-new-design-lamp',
+      'luster-new-design-lamp',
+      'pembe-tatu-new-design-lamp',
+    ].includes(p.id)
+
+  const recentWorks = useMemo(() => filtered.filter(isRecentWork), [filtered])
+  const works = useMemo(() => filtered.filter(p => !isRecentWork(p)), [filtered])
+
   const normalizedCurrentFilter = filter === 'New Entries' ? 'New In' : filter
   const displayFilters = CATALOG_PILL_FILTERS.includes(normalizedCurrentFilter)
     ? CATALOG_PILL_FILTERS
@@ -810,10 +891,48 @@ function ProductsPage() {
             </button>
           </div>
         ) : (
-          <div className="product-grid catalog-grid">
-            {filtered.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={index} />
-            ))}
+          <div className="catalog-sections-wrap">
+            {recentWorks.length > 0 && (
+              <div className="catalog-section-block">
+                <div className="catalog-section-header">
+                  <h2 className="catalog-section-title">Recent Works</h2>
+                  <span className="catalog-section-count">
+                    ({String(recentWorks.length).padStart(2, '0')})
+                  </span>
+                </div>
+                <div className="product-grid catalog-grid catalog-gallery-grid">
+                  {recentWorks.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                      variant="gallery"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {works.length > 0 && (
+              <div className="catalog-section-block">
+                <div className="catalog-section-header">
+                  <h2 className="catalog-section-title">Works</h2>
+                  <span className="catalog-section-count">
+                    ({String(works.length).padStart(2, '0')})
+                  </span>
+                </div>
+                <div className="product-grid catalog-grid catalog-gallery-grid">
+                  {works.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                      variant="gallery"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -1195,9 +1314,9 @@ function ProductDetail({ addToCart }: { addToCart: (id: string) => void }) {
           />
         </div>
 
-        <div className="product-grid">
+        <div className="product-grid related-gallery-grid">
           {relatedLamps.map((p, i) => (
-            <ProductCard key={p.id} product={p} index={i} />
+            <ProductCard key={p.id} product={p} index={i} variant="gallery" />
           ))}
         </div>
       </section>

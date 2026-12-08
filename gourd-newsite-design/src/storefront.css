@@ -4776,7 +4776,8 @@ em,
 /* =========================================================
    NEW ENTRIES HORIZONTAL SCROLL CAROUSEL
    ========================================================= */
-.new-designs-section {
+.new-designs-section,
+.popular-section {
   background: var(--color-alabaster, #fffef6);
   border-top: 1px solid var(--border-earth-soft);
   padding: clamp(32px, 4.5vh, 48px) 0 clamp(55px, 7vh, 80px) !important;
@@ -4785,7 +4786,8 @@ em,
   overflow: hidden;
 }
 
-.new-designs-section .collection-header-row {
+.new-designs-section .collection-header-row,
+.popular-section .collection-header-row {
   padding: 0 5.2%;
   margin-bottom: 24px;
   align-items: center;
@@ -4909,7 +4911,7 @@ em,
 
 @media (max-width: 600px) {
   .popular-section {
-    padding: 35px 5.2% 20px !important;
+    padding: 35px 0 28px !important;
   }
 
   .new-designs-section {
@@ -5859,5 +5861,163 @@ em,
   max-width: 310px;
   line-height: 1.55;
   margin: 0 0 16px;
+}
+
+/* ================================================================
+   PRODUCTS PAGE — EDITORIAL GALLERY GRID & TWO SECTIONS
+   ================================================================ */
+.catalog-sections-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 68px;
+}
+
+.catalog-section-block {
+  width: 100%;
+}
+
+.catalog-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-earth-soft, rgba(220, 51, 49, 0.16));
+  padding-bottom: 12px;
+  margin-bottom: 24px;
+}
+
+.catalog-section-title {
+  font-family: var(--font-heading, 'Manrope', sans-serif);
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #252622;
+  margin: 0;
+}
+
+.catalog-section-count {
+  font-family: var(--font-small, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #77766f;
+}
+
+.catalog-gallery-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 28px 6px !important;
+}
+
+.product-card--gallery {
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.product-card--gallery .product-card-inner {
+  background: transparent !important;
+  border: none !important;
+}
+
+.product-card--gallery .product-card-image {
+  aspect-ratio: 3 / 4 !important;
+  border-radius: 0 !important;
+}
+
+.product-card--gallery .round-arrow {
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-card--gallery:hover .round-arrow {
+  opacity: 1;
+}
+
+.product-card-gallery-caption {
+  display: flex;
+  align-items: baseline;
+  padding: 10px 4px 0;
+  gap: 8px;
+}
+
+.product-card-gallery-num {
+  font-family: var(--font-small, sans-serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: #77766f;
+  flex-shrink: 0;
+  min-width: 16px;
+}
+
+.product-card-gallery-name {
+  flex: 1;
+  text-align: center;
+  margin: 0 !important;
+  font-family: var(--font-small, sans-serif) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.01em !important;
+  color: #252622 !important;
+  padding-right: 16px;
+}
+
+.product-card-gallery-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-card-gallery-name a:hover {
+  color: var(--color-earth, #dc3331);
+}
+
+.popular-gallery-grid,
+.related-gallery-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 28px 6px !important;
+}
+
+.new-entries-track {
+  gap: 6px !important;
+}
+
+.new-entries-track .product-card--gallery .product-card-image {
+  aspect-ratio: 3 / 4 !important;
+}
+
+@media (max-width: 1024px) {
+  .catalog-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 24px 8px !important;
+  }
+
+  .popular-gallery-grid,
+  .related-gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 24px 6px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .catalog-sections-wrap {
+    gap: 48px;
+  }
+
+  .catalog-gallery-grid,
+  .popular-gallery-grid,
+  .related-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px 6px !important;
+  }
+
+  .product-card-gallery-name {
+    font-size: 12px !important;
+    padding-right: 12px;
+  }
+
+  .product-card-gallery-num {
+    font-size: 10px;
+    min-width: 12px;
+  }
 }
 
