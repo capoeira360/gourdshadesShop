@@ -13,7 +13,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useProductStore, type Product } from '../context/ProductContext'
+import { useProductStore, CURRENCY_OPTIONS, type Product } from '../context/ProductContext'
 import { GourdLogo } from './GourdLogo'
 import { AnnouncementBar } from './AnnouncementBar'
 import './KineticNav.css'
@@ -40,7 +40,7 @@ const getInitialTheme = (pathname: string): NavTheme => {
 }
 
 export function KineticNav({ cartCount = 0, onOpenCart }: KineticNavProps) {
-  const { products, wishlistCount, openWishlist } = useProductStore()
+  const { products, wishlistCount, openWishlist, currency, currencyOption, setCurrency } = useProductStore()
   const [activeMega, setActiveMega] = useState<ActiveMega>(null)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [mobileAccordion, setMobileAccordion] = useState<'shop' | 'explore' | null>('shop')
@@ -455,14 +455,40 @@ export function KineticNav({ cartCount = 0, onOpenCart }: KineticNavProps) {
                 setShowRegionPopover(prev => !prev)
                 setShowNotificationPopover(false)
               }}
-              title="Studio Location & Currency"
+              title="Display Currency"
+              aria-expanded={showRegionPopover}
+              aria-haspopup="listbox"
             >
-              TZ / EN
+              {currencyOption.shortLabel}
+              <ChevronDown size={12} strokeWidth={2} style={{ marginLeft: '3px', opacity: 0.7 }} />
             </button>
             {showRegionPopover && (
-              <div className="frankie-popover region-popover">
-                <strong>Arusha Studio, Tanzania</strong>
-                <p>Handcrafted to order. Worldwide shipping &amp; USD / TZS bank &amp; card checkout available.</p>
+              <div className="frankie-popover region-popover currency-popover" role="listbox" aria-label="Select display currency">
+                <span className="popover-tag">DISPLAY CURRENCY</span>
+                <div className="currency-list">
+                  {CURRENCY_OPTIONS.map(opt => {
+                    const isSelected = opt.code === currency
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`currency-option-btn ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          setCurrency(opt.code)
+                          setShowRegionPopover(false)
+                        }}
+                      >
+                        <span className="currency-option-code">{opt.shortLabel}</span>
+                        <span className="currency-option-label">{opt.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="currency-disclaimer">
+                  Arusha Studio, Tanzania • Approximate conversions from USD.
+                </p>
               </div>
             )}
           </div>
@@ -1114,9 +1140,24 @@ export function KineticNav({ cartCount = 0, onOpenCart }: KineticNavProps) {
                 </button>
               </div>
 
-              {/* Mobile Footer Meta */}
+              {/* Mobile Footer Meta & Currency Picker */}
               <div className="mobile-drawer-footer">
-                <div className="mobile-region-pill">TZ / EN • ARUSHA, TANZANIA</div>
+                <div className="mobile-currency-section">
+                  <span className="mobile-currency-heading">DISPLAY CURRENCY</span>
+                  <div className="mobile-currency-pills">
+                    {CURRENCY_OPTIONS.map(opt => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        className={`mobile-currency-pill ${opt.code === currency ? 'is-active' : ''}`}
+                        onClick={() => setCurrency(opt.code)}
+                      >
+                        {opt.code}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mobile-region-pill">{currencyOption.shortLabel} • ARUSHA, TANZANIA</div>
                 <p>Authentic natural calabash lighting handcrafted to order.</p>
               </div>
             </div>

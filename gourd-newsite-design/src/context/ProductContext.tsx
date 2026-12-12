@@ -53,6 +53,43 @@ export const DEFAULT_COMMUNITY_EXHIBITION_IMAGES: string[] = [
 ]
 
 const STORAGE_KEY_COMMUNITY = 'gourd_shades_community_v1'
+const STORAGE_KEY_CURRENCY = 'gourd_shades_currency_v1'
+
+export type CurrencyCode = 'USD' | 'TZS' | 'EUR' | 'GBP' | 'KES' | 'CAD' | 'AUD'
+
+export interface CurrencyOption {
+  code: CurrencyCode;
+  symbol: string;
+  label: string;
+  shortLabel: string;
+  rate: number; // Approximate conversion from 1 USD
+  roundTo: number;
+}
+
+export const CURRENCY_OPTIONS: CurrencyOption[] = [
+  { code: 'USD', symbol: '$', label: 'US Dollar', shortLabel: 'USD $', rate: 1, roundTo: 1 },
+  { code: 'TZS', symbol: 'TSh ', label: 'Tanzanian Shilling', shortLabel: 'TZS', rate: 2600, roundTo: 1000 },
+  { code: 'EUR', symbol: '€', label: 'Euro', shortLabel: 'EUR €', rate: 0.92, roundTo: 1 },
+  { code: 'GBP', symbol: '£', label: 'British Pound', shortLabel: 'GBP £', rate: 0.79, roundTo: 1 },
+  { code: 'KES', symbol: 'KSh ', label: 'Kenyan Shilling', shortLabel: 'KES', rate: 129, roundTo: 100 },
+  { code: 'CAD', symbol: 'CA$', label: 'Canadian Dollar', shortLabel: 'CAD $', rate: 1.39, roundTo: 1 },
+  { code: 'AUD', symbol: 'A$', label: 'Australian Dollar', shortLabel: 'AUD $', rate: 1.54, roundTo: 1 },
+]
+
+function detectDefaultCurrency(): CurrencyCode {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    if (tz.includes('Dar_es_Salaam')) return 'TZS'
+    if (tz.includes('Nairobi')) return 'KES'
+    if (tz.includes('London')) return 'GBP'
+    if (tz.startsWith('Europe/')) return 'EUR'
+    if (tz.includes('Toronto') || tz.includes('Vancouver') || tz.includes('Edmonton') || tz.includes('Montreal')) return 'CAD'
+    if (tz.startsWith('Australia/')) return 'AUD'
+  } catch {
+    // Fallback to USD
+  }
+  return 'USD'
+}
 
 export interface Product extends BaseProduct {
   availabilityStatus?: 'available' | 'sold' | 'rare';
@@ -182,6 +219,11 @@ interface ProductContextType {
   addCommunityImage: (section: 'outreach' | 'exhibition', src: string) => void;
   removeCommunityImage: (section: 'outreach' | 'exhibition', index: number) => void;
   resetCommunityImages: () => void;
+  // Currency switcher
+  currency: CurrencyCode;
+  currencyOption: CurrencyOption;
+  setCurrency: (code: CurrencyCode) => void;
+  formatPrice: (usdPriceStr: string) => string;
 }
 
 const STORAGE_KEY_PRODUCTS = 'gourd_shades_products_v1'
@@ -311,6 +353,39 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       exhibition: DEFAULT_COMMUNITY_EXHIBITION_IMAGES,
     }
   })
+
+  // Currency preference state (persists to localStorage; auto-detects on first visit)
+  const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CURRENCY) as CurrencyCode | null
+      if (saved && CURRENCY_OPTIONS.some(c => c.code === saved)) return saved
+    } catch {
+      // ignore
+    }
+    return detectDefaultCurrency()
+  })
+
+  const currencyOption = CURRENCY_OPTIONS.find(c => c.code === currency) || CURRENCY_OPTIONS[0]
+
+  const setCurrency = (code: CurrencyCode) => {
+    setCurrencyState(code)
+    try {
+      localStorage.setItem(STORAGE_KEY_CURRENCY, code)
+    } catch {
+      // ignore
+    }
+  }
+
+  const formatPrice = (usdPriceStr: string): string => {
+    if (!usdPriceStr || currency === 'USD') return usdPriceStr
+    return usdPriceStr.replace(/\$\s*([\d,]+(?:\.\d+)?)/g, (_match, numStr: string) => {
+      const usdVal = parseFloat(numStr.replace(/,/g, ''))
+      if (Number.isNaN(usdVal)) return _match
+      const rawConverted = usdVal * currencyOption.rate
+      const rounded = Math.round(rawConverted / currencyOption.roundTo) * currencyOption.roundTo
+      return `${currencyOption.symbol}${rounded.toLocaleString('en-US')}`
+    })
+  }
 
   // Save wishlist on change
   useEffect(() => {
@@ -608,6 +683,11 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
         addCommunityImage,
         removeCommunityImage,
         resetCommunityImages,
+        // Currency switcher
+        currency,
+        currencyOption,
+        setCurrency,
+        formatPrice,
       }}
     >
       {children}

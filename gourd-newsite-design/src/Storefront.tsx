@@ -79,6 +79,7 @@ function ProductCard({
   index?: number
   variant?: 'default' | 'gallery'
 }) {
+  const { formatPrice } = useProductStore()
   const cardRef = useRef<HTMLElement>(null)
   const [scrollState, setScrollState] = useState<'in-view' | 'below' | 'above'>('below')
   const primaryImage = product.images?.[0] || '/images/hero-editorial.png'
@@ -179,7 +180,7 @@ function ProductCard({
             {isSold ? (
               <span className="price price-sold">Sold • Inquire Shape</span>
             ) : (
-              <span className="price">{product.price}</span>
+              <span className="price">{formatPrice(product.price)}</span>
             )}
           </div>
         )}
@@ -280,7 +281,7 @@ function Footer() {
 }
 
 function Home() {
-  const { products } = useProductStore()
+  const { products, formatPrice } = useProductStore()
   const heroVideoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -737,7 +738,7 @@ const CATALOG_PILL_FILTERS = [
 ]
 
 function ProductsPage() {
-  const { products } = useProductStore()
+  const { products, formatPrice } = useProductStore()
   const location = useLocation()
   const navigate = useNavigate()
   const [filter, setFilter] = useState(() => {
@@ -916,7 +917,7 @@ function ProductsPage() {
             {works.length > 0 && (
               <div className="catalog-section-block">
                 <div className="catalog-section-header">
-                  <h2 className="catalog-section-title">Works</h2>
+                  <h2 className="catalog-section-title">More Works</h2>
                   <span className="catalog-section-count">
                     ({String(works.length).padStart(2, '0')})
                   </span>
@@ -941,7 +942,7 @@ function ProductsPage() {
 }
 
 function ProductDetail({ addToCart }: { addToCart: (id: string) => void }) {
-  const { products, studioSettings, isInWishlist, toggleWishlist } = useProductStore()
+  const { products, studioSettings, isInWishlist, toggleWishlist, formatPrice } = useProductStore()
   const { id } = useParams<{ id: string }>()
   const product = products.find(p => p.id === id)
   const isSaved = product ? isInWishlist(product.id) : false
@@ -1045,7 +1046,7 @@ function ProductDetail({ addToCart }: { addToCart: (id: string) => void }) {
   }, [product.id, product.category, product.subCategory, shuffleSeed, products])
 
   const whatsappMessage = encodeURIComponent(
-    `Hello Gourd Shades,\nI am interested in inquiring about the "${product.name}" lamp (ID: ${product.id}).\nPrice: ${product.price}\nPlease let me know about availability and order steps.`
+    `Hello Gourd Shades,\nI am interested in inquiring about the "${product.name}" lamp (ID: ${product.id}).\nPrice: ${formatPrice(product.price)}\nPlease let me know about availability and order steps.`
   )
 
   const deliveryItems = useMemo(() => {
@@ -1235,7 +1236,7 @@ function ProductDetail({ addToCart }: { addToCart: (id: string) => void }) {
                       {added ? (
                         <>ADDED TO INQUIRY BAG <Check size={18} /></>
                       ) : (
-                        <>ADD TO INQUIRY BAG — {product.price}</>
+                        <>ADD TO INQUIRY BAG — {formatPrice(product.price)}</>
                       )}
                     </button>
                   )}
@@ -2105,7 +2106,7 @@ function WishlistDrawer({
   close: () => void
   onAddToCart: (id: string) => void
 }) {
-  const { products, wishlist, removeFromWishlist, clearWishlist } = useProductStore()
+  const { products, wishlist, removeFromWishlist, clearWishlist, formatPrice } = useProductStore()
   const entries = products.filter(p => wishlist.includes(p.id))
   const [addedMap, setAddedMap] = useState<Record<string, boolean>>({})
 
@@ -2137,12 +2138,12 @@ function WishlistDrawer({
 
   const whatsappWishlistText = encodeURIComponent(
     `Hello Gourd Shades,\nI would like to inquire about availability and pricing for my saved wishlamps:\n${entries
-      .map((p, idx) => `${idx + 1}. ${p.name} (${p.price}) [ID: ${p.id}]`)
+      .map((p, idx) => `${idx + 1}. ${p.name} (${formatPrice(p.price)}) [ID: ${p.id}]`)
       .join('\n')}\n\nTotal: ${entries.length} wishlamp(s).\nPlease advise on shape availability and shipping options.`
   )
 
   const emailWishlistText = `Hello Gourd Shades,\n\nI would like to inquire about the following wishlamps from my saved collection:\n\n${entries
-    .map(p => `- ${p.name} (${p.price}) [ID: ${p.id}]`)
+    .map(p => `- ${p.name} (${formatPrice(p.price)}) [ID: ${p.id}]`)
     .join('\n')}\n\nTotal Items: ${entries.length}\n\nPlease advise on current availability and shipping details.\n\nThank you!`
 
   return (
@@ -2196,7 +2197,7 @@ function WishlistDrawer({
                             {p.name}
                           </Link>
                         </h3>
-                        <p className="wishlist-item-price">{p.price}</p>
+                        <p className="wishlist-item-price">{formatPrice(p.price)}</p>
                         {p.availabilityNote && (
                           <span className="wishlist-item-note">{p.availabilityNote}</span>
                         )}
@@ -2309,7 +2310,7 @@ function CartDrawer({
   add: (id: string) => void
   remove: (id: string) => void
 }) {
-  const { products } = useProductStore()
+  const { products, formatPrice } = useProductStore()
   const entries = products.filter(p => items[p.id] > 0)
   const count = entries.reduce((sum, p) => sum + items[p.id], 0)
 
@@ -2332,7 +2333,7 @@ function CartDrawer({
     .join('\n')}\n\nTotal Items: ${count}\n\nPlease advise on current availability, shipping options to my location, and payment details.\n\nThank you!`
 
   function productPriceDisplay(p: string) {
-    return p
+    return formatPrice(p)
   }
 
   const whatsappInquiryText = encodeURIComponent(
@@ -2386,7 +2387,7 @@ function CartDrawer({
                       <div className="cart-item-info">
                         <span className="eyebrow">{formatCategory(p.category)}</span>
                         <h3>{p.name}</h3>
-                        <p>{p.price}</p>
+                        <p>{formatPrice(p.price)}</p>
                         <div className="quantity">
                           <button
                             onClick={() => remove(p.id)}
